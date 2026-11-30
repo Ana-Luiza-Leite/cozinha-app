@@ -57,7 +57,7 @@ export function render() {
             </button>
         </div>
 
-        <div class="row g-2">
+        <div class="row g-2" data-admin-only>
             <div class="col-md-3">
                 <label class="form-label" for="tipo_entrada">
                     Tipo de entrada
@@ -232,7 +232,7 @@ export function render() {
         <br>
 
         <input
-            type="file"
+            data-admin-only type="file"
             accept=".xlsx,.xls,.csv"
             onchange="importarArquivo(this.files[0])"
             class="form-control mb-3"
@@ -240,7 +240,7 @@ export function render() {
 
         <button
             class="btn btn-danger mt-3"
-            onclick="salvar()"
+            data-admin-only onclick="salvar()"
         >
             Salvar entrada
         </button>
@@ -582,7 +582,7 @@ async function atualizarLista() {
 
                                             <button
                                                 class="btn btn-outline-primary btn-sm"
-                                                onclick="editarEntrada(${d.id})"
+                                                data-admin-only onclick="editarEntrada(${d.id})"
                                                 title="Editar"
                                             >
                                                 ✏️
@@ -590,7 +590,7 @@ async function atualizarLista() {
 
                                             <button
                                                 class="btn btn-outline-danger btn-sm"
-                                                onclick="excluirEntrada(${d.id})"
+                                                data-admin-only onclick="excluirEntrada(${d.id})"
                                                 title="Excluir"
                                             >
                                                 🗑️

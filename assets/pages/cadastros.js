@@ -182,7 +182,7 @@ function renderizarListas() {
 
 function renderFormulario(storeName, config) {
     return `
-        <div class="col-lg-6">
+        <div class="col-lg-6" data-admin-only>
             <div class="card p-3 h-100">
                 <h5>${config.titulo}</h5>
                 ${config.campos.map(campo => renderCampo(storeName, campo)).join("")}
@@ -262,7 +262,7 @@ function renderItemLista(storeName, config, item) {
                 </div>
                 <button
                     class="btn btn-outline-danger btn-sm"
-                    onclick="editarCadastro('${storeName}', ${item.id})"
+                    data-admin-only onclick="editarCadastro('${storeName}', ${item.id})"
                     type="button"
                 >
                     Editar

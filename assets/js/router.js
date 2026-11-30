@@ -58,6 +58,7 @@ export async function renderRoute() {
         }
 
         appContainer.innerHTML = module.render();
+        document.body.classList.toggle('modo-consulta', usuario?.perfil !== 'admin');
         document.querySelectorAll('[data-auth-only]').forEach(item => item.classList.toggle('d-none', !usuario || usuario.perfil !== 'admin'));
         document.querySelectorAll('[data-authenticated]').forEach(item => item.classList.toggle('d-none', !usuario));
         document.getElementById('usuario-atual')?.replaceChildren(document.createTextNode(usuario ? `${usuario.nome} (${usuario.perfil})` : ''));

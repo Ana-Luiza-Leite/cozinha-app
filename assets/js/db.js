@@ -129,11 +129,8 @@ export async function remove(storeName, id) {
 }
 
 async function exigirAdminParaGravacao() {
-    const { getUsuarioAtual } = await import("../services/authService.js");
-    const usuario = await getUsuarioAtual();
-    if (!usuario || usuario.perfil !== "admin") {
-        throw new Error("Somente administradores podem alterar registros.");
-    }
+    const { exigirAdministrador } = await import("../services/permissoesService.js");
+    await exigirAdministrador();
 }
 
 function garantirDadosIniciais(database) {

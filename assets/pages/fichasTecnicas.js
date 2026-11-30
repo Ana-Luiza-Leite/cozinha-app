@@ -69,7 +69,7 @@ export function render() {
         </div>
 
         <!-- FORMULÁRIO PRINCIPAL - NOVA FICHA -->
-        <div class="card p-3 mb-4">
+        <div class="card p-3 mb-4" data-admin-only>
             <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
                 <h5 id="titulo-form-ficha" class="mb-0">
                     Nova ficha técnica
@@ -1518,7 +1518,7 @@ function renderCardFicha(ficha) {
 
                         <button
                             class="btn btn-outline-primary btn-sm"
-                            onclick="editarFichaTecnica(${ficha.id})"
+                            data-admin-only onclick="editarFichaTecnica(${ficha.id})"
                             type="button"
                             title="Editar ficha"
                         >
@@ -1527,7 +1527,7 @@ function renderCardFicha(ficha) {
 
                         <button
                             class="btn btn-outline-danger btn-sm"
-                            onclick="excluirFichaTecnica(${ficha.id})"
+                            data-admin-only onclick="excluirFichaTecnica(${ficha.id})"
                             type="button"
                             title="Excluir ficha"
                         >
