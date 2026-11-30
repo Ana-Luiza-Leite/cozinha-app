@@ -35,7 +35,8 @@ function getCurrentPath() {
 
 export async function renderRoute() {
     const path = getCurrentPath();
-    const { getUsuarioAtual, logout } = await import('../services/authService.js');
+    const { getUsuarioAtual, logout, esquecerUsuarioEmCache } = await import('../services/authService.js');
+    esquecerUsuarioEmCache();
     const usuario = await getUsuarioAtual();
     const publico = path === '/login' || path === '/cadastro';
     if (!usuario && !publico) { window.location.hash = '#/login'; return; }

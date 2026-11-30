@@ -20,7 +20,8 @@ initDB()
         console.error("Erro ao inicializar o banco", error);
         document.getElementById("app").innerHTML = `
             <div class="alert alert-danger">
-                Nao foi possivel abrir o banco de dados do navegador.
+                Não foi possível conectar ao servidor da cozinha.
+                Confira se o servidor está ligado (npm start) e se este aparelho está na mesma rede.
             </div>
         `;
     });

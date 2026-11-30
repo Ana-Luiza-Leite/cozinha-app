@@ -1,5 +1,6 @@
 // Camada central compartilhada para permissões administrativas e confirmação.
-// Este módulo complementa authService.js e db.js sem alterar o schema IndexedDB.
+// A regra que vale é a do servidor (servidor/api.js); aqui só evitamos
+// chamadas que o servidor recusaria.
 
 export async function exigirAdministrador() {
     const { getUsuarioAtual } = await import("../services/authService.js");
