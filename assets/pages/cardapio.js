@@ -62,36 +62,36 @@ export function render() {
                     <button id="btn-carregar-cardapio" class="btn btn-outline-danger flex-fill" type="button">
                         Abrir
                     </button>
-                    <button id="btn-novo-cardapio" class="btn btn-outline-danger flex-fill" type="button">
+                    <button id="btn-novo-cardapio" data-admin-only class="btn btn-outline-danger flex-fill" type="button">
                         Novo
                     </button>
                 </div>
 
-                <div class="col-md-2">
+                <div class="col-md-2" data-admin-only>
                     <label class="form-label" for="cardapio_dia">Dia</label>
                     <select id="cardapio_dia" class="form-select">
                         ${DIAS_SEMANA.map(dia => `<option value="${dia}">${dia}</option>`).join("")}
                     </select>
                 </div>
 
-                <div class="col-md-2">
+                <div class="col-md-2" data-admin-only>
                     <label class="form-label" for="cardapio_refeicao">Refeicao</label>
                     <select id="cardapio_refeicao" class="form-select">
                         ${REFEICOES.map(refeicao => `<option value="${refeicao}">${refeicao}</option>`).join("")}
                     </select>
                 </div>
 
-                <div class="col-md-5">
+                <div class="col-md-5" data-admin-only>
                     <label class="form-label" for="cardapio_ficha">Ficha tecnica</label>
                     <select id="cardapio_ficha" class="form-select"></select>
                 </div>
 
-                <div class="col-md-1">
+                <div class="col-md-1" data-admin-only>
                     <label class="form-label" for="cardapio_porcoes">Porcoes</label>
                     <input id="cardapio_porcoes" class="form-control" type="number" min="1" step="1">
                 </div>
 
-                <div class="col-md-2">
+                <div class="col-md-2" data-admin-only>
                     <button id="btn-adicionar-ficha" class="btn btn-danger w-100" type="button">
                         Adicionar
                     </button>
@@ -99,7 +99,7 @@ export function render() {
             </div>
 
             <div class="d-flex justify-content-end gap-2 mt-3">
-                <button id="btn-salvar-cardapio" class="btn btn-danger" type="button">
+                <button id="btn-salvar-cardapio" data-admin-only class="btn btn-danger" type="button">
                     Salvar cardapio
                 </button>
                 <button id="btn-imprimir-cardapio" class="btn btn-outline-danger" type="button">
@@ -310,7 +310,7 @@ function renderizarCardapio() {
                 <button
                     class="btn btn-outline-danger btn-sm"
                     type="button"
-                    onclick="excluirCardapio(${cardapioAtual.id})"
+                    data-admin-only onclick="excluirCardapio(${cardapioAtual.id})"
                 >
                     Excluir cardapio salvo
                 </button>
@@ -367,7 +367,7 @@ function renderFichaNoCardapio(item) {
                 <button
                     class="btn btn-outline-danger btn-sm"
                     type="button"
-                    onclick="removerFichaCardapio(${item.id})"
+                    data-admin-only onclick="removerFichaCardapio(${item.id})"
                 >
                     Remover
                 </button>

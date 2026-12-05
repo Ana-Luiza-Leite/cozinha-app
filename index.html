@@ -12,6 +12,12 @@
       background-color: #f5f5f5;
     }
 
+    /* Membros ficam em modo consulta: botões e formulários de alteração somem.
+       Regra própria para não depender do Bootstrap carregado via CDN. */
+    body.modo-consulta [data-admin-only] {
+      display: none !important;
+    }
+
     .navbar-brand {
       font-size: 1.5rem;
       font-weight: bold;
@@ -39,7 +45,7 @@
       <button class="btn btn-outline-light btn-sm" onclick="navigate('/cadastros')">Cadastros</button>
       <button class="btn btn-outline-light btn-sm" onclick="navigate('/relatorios')">Relatórios</button>
       <button class="btn btn-outline-light btn-sm" onclick="navigate('/cardapio')">Cardápio</button>
-      <button class="btn btn-outline-light btn-sm" data-auth-only onclick="navigate('/usuarios')">Usuários</button>
+      <button class="btn btn-outline-light btn-sm" data-auth-only data-admin-only onclick="navigate('/usuarios')">Usuários</button>
       <span class="text-white align-self-center" id="usuario-atual"></span>
       <button class="btn btn-light btn-sm" id="btn-logout">Sair</button>
     </div>
