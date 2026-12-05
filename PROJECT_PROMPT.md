@@ -3,7 +3,7 @@
 ## 📋 Visão Geral
 
 **Projeto**: Sistema web para gerenciamento de cozinha
-**Stack**: JavaScript (ES6+), HTML5, CSS3 (Bootstrap), IndexedDB
+**Stack**: JavaScript (ES6+), HTML5, CSS3 (Bootstrap), servidor Node.js com dados em arquivo JSON (`dados/cozinha.json`)
 **Tipo**: SPA (Single Page Application)
 **Status**: Em desenvolvimento
 
@@ -23,7 +23,8 @@ Aplicação inteligente para controle de:
 ```
 cozinha-app/
 ├── index.html                 # Arquivo principal
-├── server.js                  # Servidor Node.js
+├── server.js                  # Servidor Node.js (arquivos + API)
+├── servidor/                  # API, login e banco em arquivo
 ├── package.json               # Dependências
 ├── README.md                  # Documentação
 ├── PROJECT_PROMPT.md          # Este arquivo (diretrizes de desenvolvimento)
@@ -31,7 +32,8 @@ cozinha-app/
 ├── assets/
 │   ├── js/
 │   │   ├── app.js             # Inicialização e ponto de entrada
-│   │   ├── db.js              # Gerenciamento IndexedDB + dados iniciais
+│   │   ├── api.js             # Chamadas ao servidor (fetch + sessão)
+│   │   ├── db.js              # getAll/add/put/remove via servidor + migração do IndexedDB antigo
 │   │   ├── router.js          # Roteamento SPA
 │   │   └── [novos arquivos]   # Novos módulos seguem este padrão
 │   │

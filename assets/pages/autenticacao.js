@@ -1,4 +1,5 @@
-import { login, logout, solicitarCadastro, inicializarAdmin } from "../services/authService.js";
+import { login, logout, solicitarCadastro, inicializarAdmin, obterEstadoServidor } from "../services/authService.js";
+import { lerDadosAntigosDoNavegador, enviarDadosAntigosAoServidor } from "../js/db.js";
 
 export function render() {
     const cadastro = window.location.hash.startsWith("#/cadastro");
@@ -32,7 +33,15 @@ export function render() {
                 <button class="btn btn-danger">Entrar</button>
             </form>
             <p class="mt-3"><a href="#/cadastro">Solicitar acesso de membro</a></p>
-            <details class="mt-3">
+            <div id="migracao-area" class="d-none mt-3 alert alert-warning">
+                <strong>Este navegador tem dados da versão antiga do sistema.</strong>
+                <p class="mb-2">Antes, os dados ficavam só neste navegador. Envie-os para o servidor
+                para que todos os aparelhos vejam as mesmas informações. Depois, entre com o mesmo
+                usuário e senha de antes.</p>
+                <p class="mb-2" id="migracao-resumo"></p>
+                <button type="button" class="btn btn-warning" id="btn-migrar">Enviar dados deste navegador ao servidor</button>
+            </div>
+            <details class="mt-3" id="primeira-configuracao">
                 <summary>Primeira configuração</summary>
                 <p>A conta admin é criada uma única vez. Escolha uma senha segura.</p>
                 <form id="admin-form">
@@ -53,6 +62,8 @@ export function afterRender() {
         if (!mensagem) return;
         mensagem.innerHTML = `<div class="alert alert-${tipo}">${texto}</div>`;
     };
+
+    prepararMigracao(mostrar);
 
     document.getElementById("login-form")?.addEventListener("submit", async event => {
         event.preventDefault();
@@ -112,6 +123,42 @@ export function afterRender() {
             mostrar(error.message);
         }
     });
+}
+
+async function prepararMigracao(mostrar) {
+    const area = document.getElementById("migracao-area");
+    if (!area) return;
+
+    try {
+        const estado = await obterEstadoServidor();
+        if (estado.temUsuarios) {
+            if (estado.temAdmin) document.getElementById("primeira-configuracao")?.classList.add("d-none");
+            return;
+        }
+
+        const dados = await lerDadosAntigosDoNavegador();
+        if (!dados) return;
+
+        const nomes = { entradas: "entradas", saidas: "saídas", fichasTecnicas: "fichas técnicas", usuarios: "usuários" };
+        document.getElementById("migracao-resumo").textContent = "Encontrado: " + Object.entries(dados)
+            .filter(([, lista]) => lista.length)
+            .map(([store, lista]) => `${lista.length} ${nomes[store] || store}`)
+            .join(", ") + ".";
+        area.classList.remove("d-none");
+
+        document.getElementById("btn-migrar").addEventListener("click", async () => {
+            try {
+                await enviarDadosAntigosAoServidor();
+                area.classList.add("d-none");
+                document.getElementById("primeira-configuracao")?.classList.add("d-none");
+                mostrar("Dados enviados ao servidor. Agora entre com o seu usuário e senha de antes.", "success");
+            } catch (error) {
+                mostrar(error.message);
+            }
+        });
+    } catch (error) {
+        console.error("Erro ao verificar migração:", error);
+    }
 }
 
 export { logout };

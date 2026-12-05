@@ -33,14 +33,16 @@ Principais telas:
 
 ## Como executar
 
-1. Baixe ou clone este repositorio.
-2. Abra o arquivo `index.html` no navegador.
+O sistema roda em um computador da cozinha, que funciona como servidor.
+Os outros aparelhos (celulares, notebooks) acessam pelo navegador, pela rede Wi-Fi.
+Nao ha custo: nao e preciso contratar servidor.
 
-O app usa rotas com hash, como `#/estoque`, para funcionar mesmo quando o
-arquivo `index.html` e aberto diretamente por duplo clique.
+1. Baixe ou clone este repositorio no computador da cozinha.
+2. No Windows, de duplo clique em `abrir.bat`. Ou rode `npm start` no terminal (veja abaixo).
+3. Deixe a janela do servidor aberta enquanto o sistema estiver em uso.
 
-Alguns navegadores podem restringir `type="module"` e importacoes em `file://`.
-Se isso acontecer, use a opcao com servidor local abaixo.
+Abrir o `index.html` direto por duplo clique nao funciona mais, porque os dados
+ficam no servidor.
 
 ## O que precisa ter instalado
 
@@ -79,13 +81,35 @@ Depois acesse no navegador:
 http://localhost:3000/
 ```
 
-Tambem existe a opcao:
+Ao iniciar, o terminal mostra tambem os enderecos para os outros aparelhos, por exemplo:
 
-```bash
-npm run serve
+```text
+Outros aparelhos na mesma rede Wi-Fi:
+  http://192.168.0.10:3000
 ```
 
-Nesse caso, o sistema tambem deve abrir em uma porta local indicada no terminal.
+## Acesso de outros aparelhos
+
+1. O celular ou notebook precisa estar na mesma rede Wi-Fi do computador da cozinha.
+2. Abra no navegador o endereco mostrado no terminal (ex.: `http://192.168.0.10:3000`).
+3. Na primeira vez, o Windows pode perguntar se o Node.js pode usar a rede.
+   Marque **Redes privadas** e clique em **Permitir**.
+4. Se o endereco mudar quando o roteador reiniciar, veja o novo no terminal. Para ele
+   ficar fixo, configure um IP reservado para o computador no roteador.
+
+O login, os perfis e a senha de confirmacao sao conferidos no servidor. Por isso o
+login funciona por IP da rede, sem precisar de HTTPS.
+
+### Acesso de fora da cozinha (opcional, gratuito)
+
+Para acessar fora da rede da cozinha, use um tunel gratuito em vez de abrir portas no roteador:
+
+- **Tailscale** (plano gratuito): instale no computador da cozinha e nos aparelhos das
+  pessoas autorizadas. Cada aparelho acessa pelo endereco Tailscale do computador.
+- **Cloudflare Tunnel** (gratuito): cria um endereco `https://...` publico que leva ao
+  computador da cozinha. Qualquer pessoa com o link ve a tela de login.
+
+Nos dois casos o computador da cozinha precisa estar ligado.
 
 ## Como usar
 
@@ -101,13 +125,12 @@ novos registros não pedem essa confirmação. Membros têm acesso de consulta e
 Os relatórios permitem exportar as movimentações mostradas para Excel ou imprimir/salvar em PDF
 pela função do navegador.
 
-**Limite de segurança:** esta aplicação guarda dados e autenticação localmente no navegador.
-O hash PBKDF2 protege a senha armazenada contra leitura direta, mas o código, o IndexedDB e o
-armazenamento local podem ser inspecionados ou alterados por alguém com acesso ao dispositivo.
-O controle de perfil no cliente não substitui autenticação e autorização em um servidor.
+Login, perfis e a senha de confirmação são conferidos no servidor (`servidor/api.js`).
+A senha `8080` pode ser trocada iniciando o servidor com a variável `CONFIRMACAO_ADMIN`.
+A sessão expira em 12 horas e também ao reiniciar o servidor.
 
-As proteções valem para os fluxos da aplicação; não utilize esse armazenamento local como
-controle de acesso para dados sensíveis ou em dispositivos compartilhados sem proteção adicional.
+**Limite de segurança:** na rede local a comunicação é feita sem HTTPS. Use uma rede
+Wi-Fi com senha. Para acesso de fora da cozinha, use um dos túneis indicados acima.
 
 Na barra superior do sistema existem os atalhos principais:
 
@@ -121,13 +144,31 @@ Antes de registrar entradas e saidas, e recomendado conferir a tela `Cadastros`,
 
 ## Dados salvos
 
-Os dados sao salvos no navegador usando IndexedDB.
+Os dados de todos os aparelhos ficam em um unico arquivo, no computador da cozinha:
 
-Isso significa que:
+```text
+dados/cozinha.json
+```
 
-- Os registros ficam no navegador usado no teste.
-- Se os dados do site forem apagados no navegador, os cadastros e movimentacoes tambem serao apagados.
-- O sistema ja cria alguns fornecedores e destinos iniciais automaticamente.
+- **Faca backup**: copie esse arquivo regularmente para um pendrive ou para a nuvem.
+  O servidor tambem guarda a versao anterior em `dados/cozinha.json.bak`.
+- Para usar outro local, inicie com a variavel `ARQUIVO_DADOS`
+  (ex.: `ARQUIVO_DADOS=D:\backup\cozinha.json`).
+- A pasta `dados/` nao vai para o Git.
+- Na primeira execucao, o sistema cria alguns fornecedores e destinos iniciais.
+
+### Trazer os dados da versao antiga
+
+Antes, os dados ficavam no navegador de cada aparelho. Para nao perder o que ja foi
+cadastrado no computador da cozinha:
+
+1. Inicie o servidor novo, ainda sem criar o admin.
+2. No **mesmo navegador** que era usado antes, abra `http://localhost:3000/#/login`.
+3. Aparece o aviso "Este navegador tem dados da versao antiga". Clique em
+   **Enviar dados deste navegador ao servidor**.
+4. Entre com o mesmo usuario e senha de antes.
+
+Isso so pode ser feito uma vez, enquanto o servidor ainda nao tem usuarios.
 
 ## Importacao de planilhas
 
@@ -144,7 +185,11 @@ A importacao usa a biblioteca SheetJS carregada no `index.html`.
 ```text
 cozinha-app/
   index.html
-  server.js
+  server.js            # servidor: entrega o app e a API
+  servidor/
+    api.js             # login, perfis e rotas de dados
+    banco.js           # leitura e gravacao de dados/cozinha.json
+  dados/               # criado ao iniciar (nao vai para o Git)
   package.json
   README.md
   assets/

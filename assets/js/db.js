@@ -1,130 +1,41 @@
-const DB_NAME = "cozinhaDB";
-const DB_VERSION = 5;
 //db.js
-const FORNECEDORES_INICIAIS = [
-    { nome: "COOPERFAMILIA", cnpj: "09.263.339/0001-55" },
-    { nome: "COOP OURO DO SUL", cnpj: "91.360.420/0001-34" },
-    { nome: "COOP SERTAO SANTANA", cnpj: "14.782.568/0001-16" },
-    { nome: "COOPAT", cnpj: "", observacao: "CNPJ nao encontrado com esse nome exato" },
-    { nome: "FIOCRUZ", cnpj: "33.781.055/0001-35" },
-    { nome: "COOP SUINO CAI", cnpj: "91.360.420/0001-34" },
-    { nome: "MESA BRASIL", cnpj: "", observacao: "Possui varios CNPJs conforme a unidade/regiao" },
-    { nome: "COOP MISTA ORIGEM CAMPONESA", cnpj: "", observacao: "CNPJ nao encontrado com esse nome exato" }
-];
+// Os dados ficam no servidor (arquivo dados/cozinha.json no computador da
+// cozinha). As telas continuam usando getAll, add, put e remove como antes.
+import { chamarApi } from "./api.js";
 
-const DESTINOS_INICIAIS = [
-    { nome: "CSA" },
-    { nome: "MARISTAS" },
-    { nome: "LAMI" },
-    { nome: "BOM FIM" },
-    { nome: "OCMT" },
-    { nome: "OPSM" }
-];
+const DB_ANTIGO = "cozinhaDB";
 
-let db;
-let dbPromise;
-
-export function initDB() {
-    if (dbPromise) return dbPromise;
-
-    dbPromise = new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
-
-        request.onupgradeneeded = (e) => {
-            const database = e.target.result;
-
-            [
-                "entradas",
-                "saidas",
-                "insumos",
-                "fornecedores",
-                "doadores",
-                "destinos",
-                "beneficiados",
-                "fichasTecnicas",
-                "cardapios",
-                "usuarios"
-            ].forEach((storeName) => {
-                if (!database.objectStoreNames.contains(storeName)) {
-                    database.createObjectStore(storeName, { keyPath: "id", autoIncrement: true });
-                }
-            });
-        };
-
-        request.onsuccess = async (e) => {
-            db = e.target.result;
-            await garantirDadosIniciais(db);
-            console.log("Banco pronto");
-            resolve(db);
-        };
-
-        request.onerror = () => reject(request.error);
-    });
-
-    return dbPromise;
-}
-
-async function getDB() {
-    if (db) return db;
-    return initDB();
+export async function initDB() {
+    await chamarApi("/estado");
 }
 
 export async function getAll(storeName) {
-    const database = await getDB();
-
-    return new Promise((resolve, reject) => {
-        const tx = database.transaction(storeName, "readonly");
-        const store = tx.objectStore(storeName);
-        const req = store.getAll();
-
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-    });
+    return chamarApi(`/dados/${storeName}`);
 }
 
 export async function add(storeName, data) {
-    if (storeName !== "usuarios") await exigirAdminParaGravacao();
-    const database = await getDB();
-
-    return new Promise((resolve, reject) => {
-        const tx = database.transaction(storeName, "readwrite");
-        const req = tx.objectStore(storeName).add(data);
-
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-    });
+    await exigirAdminParaGravacao();
+    const { id } = await chamarApi(`/dados/${storeName}`, { method: "POST", corpo: data });
+    return id;
 }
 
 export async function put(storeName, data) {
-    if (storeName !== "usuarios") {
-        await exigirAdminParaGravacao();
-        await (await import("../services/confirmacaoAdminService.js")).confirmarAlteracaoAdmin();
-    }
-    const database = await getDB();
-
-    return new Promise((resolve, reject) => {
-        const tx = database.transaction(storeName, "readwrite");
-        const req = tx.objectStore(storeName).put(data);
-
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+    await exigirAdminParaGravacao();
+    const confirmacao = await pedirConfirmacao();
+    const { id } = await chamarApi(`/dados/${storeName}`, {
+        method: "PUT",
+        corpo: data,
+        headers: { "X-Confirmacao-Admin": confirmacao }
     });
+    return id;
 }
 
 export async function remove(storeName, id) {
-    if (storeName !== "usuarios") {
-        await exigirAdminParaGravacao();
-        await (await import("../services/confirmacaoAdminService.js")).confirmarAlteracaoAdmin();
-    }
-    const database = await getDB();
-
-    return new Promise((resolve, reject) => {
-        const tx = database.transaction(storeName, "readwrite");
-        const store = tx.objectStore(storeName);
-        const req = store.delete(Number(id));
-
-        req.onsuccess = () => resolve();
-        req.onerror = () => reject(req.error);
+    await exigirAdminParaGravacao();
+    const confirmacao = await pedirConfirmacao();
+    await chamarApi(`/dados/${storeName}/${Number(id)}`, {
+        method: "DELETE",
+        headers: { "X-Confirmacao-Admin": confirmacao }
     });
 }
 
@@ -133,44 +44,51 @@ async function exigirAdminParaGravacao() {
     await exigirAdministrador();
 }
 
-function garantirDadosIniciais(database) {
-    return Promise.all([
-        garantirRegistrosIniciais(database, "fornecedores", FORNECEDORES_INICIAIS, {
-            email: "",
-            telefone: ""
-        }),
-        garantirRegistrosIniciais(database, "destinos", DESTINOS_INICIAIS)
-    ]);
+async function pedirConfirmacao() {
+    const { confirmarAlteracaoAdmin } = await import("../services/confirmacaoAdminService.js");
+    return confirmarAlteracaoAdmin();
 }
 
-function garantirRegistrosIniciais(database, storeName, registros, padrao = {}) {
-    return new Promise((resolve, reject) => {
-        const tx = database.transaction(storeName, "readwrite");
-        const store = tx.objectStore(storeName);
-        const req = store.getAll();
+/* =========================================================
+   MIGRAÇÃO DOS DADOS ANTIGOS DO NAVEGADOR
+   Antes desta versão tudo era salvo no IndexedDB de cada navegador.
+   Estas funções leem esses dados para enviar ao servidor uma única vez.
+========================================================= */
 
-        req.onsuccess = () => {
-            const nomesExistentes = new Set(req.result.map(item => normalizarTexto(item.nome)));
+export async function lerDadosAntigosDoNavegador() {
+    if (!globalThis.indexedDB) return null;
 
-            registros.forEach((registro) => {
-                if (!nomesExistentes.has(normalizarTexto(registro.nome))) {
-                    store.add({
-                        ...padrao,
-                        ...registro
-                    });
-                }
-            });
-        };
+    if (indexedDB.databases) {
+        const bancos = await indexedDB.databases();
+        if (!bancos.some(banco => banco.name === DB_ANTIGO)) return null;
+    }
 
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
+    const database = await new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_ANTIGO);
+        request.onupgradeneeded = () => request.transaction.abort();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => resolve(null);
+        request.onblocked = () => reject(new Error("Feche as outras abas do sistema e tente de novo."));
     });
+
+    if (!database) return null;
+
+    const stores = {};
+    for (const nome of database.objectStoreNames) {
+        stores[nome] = await new Promise((resolve, reject) => {
+            const req = database.transaction(nome, "readonly").objectStore(nome).getAll();
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+    database.close();
+
+    const total = Object.values(stores).reduce((soma, lista) => soma + lista.length, 0);
+    return total ? stores : null;
 }
 
-function normalizarTexto(valor) {
-    return String(valor || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toUpperCase()
-        .trim();
+export async function enviarDadosAntigosAoServidor() {
+    const stores = await lerDadosAntigosDoNavegador();
+    if (!stores) throw new Error("Este navegador não tem dados antigos do sistema.");
+    return chamarApi("/migracao", { method: "POST", corpo: { stores } });
 }
